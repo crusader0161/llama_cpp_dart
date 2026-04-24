@@ -331,11 +331,15 @@ class Llama {
       ModelParams? modelParamsDart,
       ContextParams? contextParamsDart,
       SamplerParams? samplerParams) {
-    if (_verbose == false) {
-      final nullCallbackPointer =
+    final Pointer<NativeFunction<LlamaLogCallback>> logCallbackPointer;
+    if (_verbose) {
+      logCallbackPointer =
+          Pointer.fromFunction<LlamaLogCallback>(Llama.llamaLogCallbackPrint);
+    } else {
+      logCallbackPointer =
           Pointer.fromFunction<LlamaLogCallback>(Llama.llamaLogCallbackNull);
-      lib.llama_log_set(nullCallbackPointer, nullptr);
     }
+    lib.llama_log_set(logCallbackPointer, nullptr);
 
     if (!_backendInitialized) {
       lib.llama_backend_init();

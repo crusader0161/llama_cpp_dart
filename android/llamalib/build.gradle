@@ -4,8 +4,8 @@ plugins {
 
 android {
     namespace 'io.github.netdur.llama_cpp_dart.llamalib'
-    compileSdk 36
-    ndkVersion "29.0.13846066"
+    compileSdk 34
+    ndkVersion "27.1.12297006"
 
     defaultConfig {
         minSdk 24
@@ -24,11 +24,12 @@ android {
                         "-DLLAMA_BUILD_EXAMPLES=OFF",
                         "-DLLAMA_BUILD_SERVER=OFF",
                         "-DLLAMA_BUILD_TOOLS=ON",
-                        "-DCMAKE_PROJECT_INCLUDE=/Users/adel/Workspace/llama_cpp_dart/darwin/no_bundle.cmake",
-                        // GPU backend: OpenCL instead of Vulkan
-                        "-DGGML_OPENCL=ON",
-                        "-DGGML_OPENCL_EMBED_KERNELS=ON",
-                        "-DGGML_OPENCL_USE_ADRENO_KERNELS=ON",
+                        "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
+                        // CPU-only Android build. Many phones do not expose a
+                        // loadable libOpenCL.so, so keep the shipped runtime
+                        // on the safest path by default.
+                        "-DGGML_OPENCL=OFF",
+                        "-DGGML_VULKAN=OFF",
                         "-DANDROID_PLATFORM=android-29",
                         "-DANDROID_STL=c++_shared",
                         "-DLLAMA_NATIVE=OFF"

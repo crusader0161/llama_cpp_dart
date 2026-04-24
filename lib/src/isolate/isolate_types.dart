@@ -47,8 +47,15 @@ class LlamaPrompt extends LlamaCommand {
   final String promptId;
   final List<LlamaImage>? images;
   final String? slotId;
+  final int? maxTokens;
 
-  LlamaPrompt(this.prompt, this.promptId, {this.images, this.slotId});
+  LlamaPrompt(
+    this.prompt,
+    this.promptId, {
+    this.images,
+    this.slotId,
+    this.maxTokens,
+  });
 }
 
 class LlamaLoad extends LlamaCommand {

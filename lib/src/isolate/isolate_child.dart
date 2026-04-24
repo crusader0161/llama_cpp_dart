@@ -39,9 +39,10 @@ class LlamaChild extends IsolateChild<LlamaResponse, LlamaCommand> {
           :final prompt,
           :final promptId,
           :final images,
-          :final slotId
+          :final slotId,
+          :final maxTokens
         ):
-        _handlePrompt(prompt, promptId, images, slotId);
+        _handlePrompt(prompt, promptId, images, slotId, maxTokens);
 
       case LlamaInit(:final libraryPath):
         _handleInit(libraryPath);
@@ -154,9 +155,14 @@ class LlamaChild extends IsolateChild<LlamaResponse, LlamaCommand> {
 
   /// Handle prompt command
   void _handlePrompt(
-      String prompt, String promptId, List<LlamaImage>? images, String? slotId) {
+    String prompt,
+    String promptId,
+    List<LlamaImage>? images,
+    String? slotId,
+    int? maxTokens,
+  ) {
     shouldStop = false;
-    _sendPrompt(prompt, promptId, images, slotId);
+    _sendPrompt(prompt, promptId, images, slotId, maxTokens);
   }
 
   void _handleSaveState(String slotId) {
@@ -227,8 +233,13 @@ class LlamaChild extends IsolateChild<LlamaResponse, LlamaCommand> {
     }
   }
 
-  Future<void> _sendPrompt(String prompt, String promptId,
-      List<LlamaImage>? images, String? slotId) async {
+  Future<void> _sendPrompt(
+    String prompt,
+    String promptId,
+    List<LlamaImage>? images,
+    String? slotId,
+    int? maxTokens,
+  ) async {
     if (llama == null) {
       sendToParent(LlamaResponse.error("Model not initialized", promptId));
       return;
@@ -244,8 +255,6 @@ class LlamaChild extends IsolateChild<LlamaResponse, LlamaCommand> {
               LlamaResponse.error("Slot allocation failed: $e", promptId));
           return;
         }
-      } else {
-        llama!.setSlot("default");
       }
 
       sendToParent(LlamaResponse(
@@ -254,22 +263,31 @@ class LlamaChild extends IsolateChild<LlamaResponse, LlamaCommand> {
           status: LlamaStatus.generating,
           promptId: promptId));
 
-      Stream<String> tokenStream;
-
       if (images != null && images.isNotEmpty) {
-        tokenStream = llama!.generateWithMedia(prompt, inputs: images);
+        final tokenStream = llama!.generateWithMedia(prompt, inputs: images);
+        var emittedChunks = 0;
+        await for (final token in tokenStream) {
+          if (shouldStop) break;
+          sendToParent(LlamaResponse(
+              text: token,
+              isDone: false,
+              status: LlamaStatus.generating,
+              promptId: promptId));
+          emittedChunks += 1;
+          if (maxTokens != null && maxTokens > 0 && emittedChunks >= maxTokens) {
+            break;
+          }
+        }
       } else {
         llama!.setPrompt(prompt);
-        tokenStream = llama!.generateText();
-      }
-
-      await for (final token in tokenStream) {
-        if (shouldStop) break;
-        sendToParent(LlamaResponse(
-            text: token,
-            isDone: false,
-            status: LlamaStatus.generating,
-            promptId: promptId));
+        final text = await llama!.generateCompleteText(maxTokens: maxTokens);
+        if (text.isNotEmpty) {
+          sendToParent(LlamaResponse(
+              text: text,
+              isDone: false,
+              status: LlamaStatus.generating,
+              promptId: promptId));
+        }
       }
 
       sendToParent(LlamaResponse(

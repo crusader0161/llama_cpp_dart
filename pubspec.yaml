@@ -19,8 +19,8 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^6.0.0
-  ffigen: ^20.1.1
+  flutter_lints: ^5.0.0
+  ffigen: ^18.1.0
   path_provider: ^2.1.5
   system_info2: ^4.0.0
   http: ^1.6.0
@@ -34,13 +34,14 @@ ffigen: # dart run ffigen
   name: 'llama_cpp'
   description: 'llama.cpp binding'
   output: 'lib/src/core/llama_cpp.dart'
+  llvm-path:
+    - 'llvm'
   # ignore-source-errors: true
   headers:
     entry-points:
       - 'src/llama.cpp/include/llama.h'
       - 'src/llama.cpp/tools/mtmd/mtmd.h'
   compiler-opts:
-    - '-I/usr/lib/clang/17/include'
     - '-Isrc/llama.cpp/ggml/include'
     - '-Isrc/llama.cpp/include'
     - '-Isrc/llama.cpp/tools/mtmd'

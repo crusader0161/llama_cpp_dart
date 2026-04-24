@@ -22,17 +22,28 @@ class LlamaScope {
   LlamaScope(this._parent);
 
   /// Send a prompt to the model and track its ID in this scope
-  Future<String> sendPrompt(String prompt) async {
-    final promptId = await _parent.sendPrompt(prompt, scope: this);
+  Future<String> sendPrompt(String prompt, {int? maxTokens}) async {
+    final promptId = await _parent.sendPrompt(
+      prompt,
+      scope: this,
+      maxTokens: maxTokens,
+    );
     _promptIds.add(promptId);
     return promptId;
   }
 
   /// Send a prompt with images to the model and track its ID in this scope
   Future<String> sendPromptWithImages(
-      String prompt, List<LlamaImage> images) async {
-    final promptId =
-        await _parent.sendPromptWithImages(prompt, images, scope: this);
+    String prompt,
+    List<LlamaImage> images, {
+    int? maxTokens,
+  }) async {
+    final promptId = await _parent.sendPromptWithImages(
+      prompt,
+      images,
+      scope: this,
+      maxTokens: maxTokens,
+    );
     _promptIds.add(promptId);
     return promptId;
   }

@@ -23,7 +23,8 @@ class _QueuedPrompt {
   final Completer<String> idCompleter = Completer<String>();
   final Object? scope;
   final List<LlamaImage>? images;
-  _QueuedPrompt(this.prompt, this.scope, {this.images});
+  final int? maxTokens;
+  _QueuedPrompt(this.prompt, this.scope, {this.images, this.maxTokens});
 }
 
 /// Parent class that manages communication with the LlamaChild isolate
@@ -212,21 +213,35 @@ class LlamaParent {
     );
   }
 
-  Future<String> sendPrompt(String prompt, {Object? scope}) async {
+  Future<String> sendPrompt(
+    String prompt, {
+    Object? scope,
+    int? maxTokens,
+  }) async {
     if (loadCommand.contextParams.embeddings) {
       throw StateError("Configured for embeddings only.");
     }
-    final queuedPrompt = _QueuedPrompt(prompt, scope);
+    final queuedPrompt = _QueuedPrompt(prompt, scope, maxTokens: maxTokens);
     _promptQueue.add(queuedPrompt);
     if (!_isProcessingQueue) _processNextPrompt();
     return queuedPrompt.idCompleter.future;
   }
 
-  Future<String> sendPromptWithImages(String prompt, List<LlamaImage> images, {Object? scope}) async {
+  Future<String> sendPromptWithImages(
+    String prompt,
+    List<LlamaImage> images, {
+    Object? scope,
+    int? maxTokens,
+  }) async {
     if (loadCommand.contextParams.embeddings) {
       throw StateError("Configured for embeddings only.");
     }
-    final queuedPrompt = _QueuedPrompt(prompt, scope, images: images);
+    final queuedPrompt = _QueuedPrompt(
+      prompt,
+      scope,
+      images: images,
+      maxTokens: maxTokens,
+    );
     _promptQueue.add(queuedPrompt);
     if (!_isProcessingQueue) _processNextPrompt();
     return queuedPrompt.idCompleter.future;
@@ -268,7 +283,9 @@ class LlamaParent {
     _parent.sendToChild(
         id: 1,
         data: LlamaPrompt(formattedPrompt, _currentPromptId,
-            images: nextPrompt.images, slotId: targetSlotId));
+            images: nextPrompt.images,
+            slotId: targetSlotId,
+            maxTokens: nextPrompt.maxTokens));
 
     _promptCompleters[_currentPromptId]!.future.whenComplete(() {
       _processNextPrompt();
